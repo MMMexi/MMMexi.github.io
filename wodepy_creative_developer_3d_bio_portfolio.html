@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WODEPY — CREATIVE DEVELOPER &amp; DIGITAL CHAOS</title>
+
+  <!-- Google Fonts: Unbounded (700, 800, 900), Inter (300, 400, 500), JetBrains Mono (400, 500) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Unbounded"', 'sans-serif'],
+            sans: ['"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            alabaster: '#ECEBE9',
+            ink: '#0B0B0C',
+            crimson: '#D91616',
+            obsidian: '#070708',
+            plate: '#0E0E11',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --hairline-color: rgba(11, 11, 12, 0.06);
+      --accent-crimson: #D91616;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      overflow-x: hidden;
+      background-color: #ECEBE9;
+      color: #0B0B0C;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Hide system cursor on desktop pointer devices */
+    @media (hover: hover) and (pointer: fine) {
+      body, a, button, [data-cursor] {
+        cursor: none !important;
+      }
+    }
+
+    /* ==================== TACTILE FILM-GRAIN OVERLAY ==================== */
+    .film-grain {
+      position: fixed;
+      inset: -50%;
+      width: 200%;
+      height: 200%;
+      z-index: 90;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: grainShift 6s steps(8) infinite;
+    }
+
+    @keyframes grainShift {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-2%, 2%); }
+      40% { transform: translate(2%, -1.5%); }
+      60% { transform: translate(-1.5%, -2%); }
+      80% { transform: translate(1.5%, 1.5%); }
+    }
+
+    /* ==================== ARCHITECTURAL HAIRLINE GRID ==================== */
+    #dynamic-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: #ECEBE9;
+      pointer-events: none;
+    }
+
+    .architectural-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, var(--hairline-color) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--hairline-color) 1px, transparent 1px);
+      background-size: 25vw 25vh;
+    }
+
+    /* ==================== MASTER 3D WEBGL CANVAS ==================== */
+    #webgl-main {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* ==================== PRECISION CUSTOM CURSOR ==================== */
+    #cursor-dot {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #FFFFFF;
+      mix-blend-mode: difference;
+      pointer-events: none;
+      z-index: 99999;
+      transform: translate(-50%, -50%);
+      will-change: transform;
+    }
+
+    #cursor-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      mix-blend-mode: difference;
+      pointer-events: none;
+      z-index: 99998;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translate(-50%, -50%);
+      transition: width 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                  height 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                  background-color 0.25s ease,
+                  border-color 0.25s ease;
+      will-change: transform, width, height;
+    }
+
+    #cursor-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #0B0B0C;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      white-space: nowrap;
+    }
+
+    #cursor-ring.is-labeled {
+      width: 72px;
+      height: 72px;
+      background-color: #FFFFFF;
+      border-color: #FFFFFF;
+      mix-blend-mode: normal;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    #cursor-ring.is-labeled #cursor-label {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      #cursor-dot, #cursor-ring {
+        display: none !important;
+      }
+    }
+
+    /* ==================== PRELOADER CURTAIN ==================== */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: #ECEBE9;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.75rem 2rem;
+      transition: opacity 0.9s cubic-bezier(0.76, 0, 0.24, 1),
+                  transform 1s cubic-bezier(0.76, 0, 0.24, 1),
+                  visibility 0.9s ease;
+    }
+
+    #preloader.loaded {
+      opacity: 0;
+      transform: translateY(-2.5%);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* ==================== EDITORIAL STAGGERED MASK REVEAL ==================== */
+    .reveal-mask {
+      overflow: hidden;
+    }
+
+    .reveal-item {
+      transform: translateY(105%);
+      opacity: 0;
+      transition: transform 1.05s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.75s ease;
+    }
+
+    body.site-ready .reveal-item {
+      transform: translateY(0%);
+      opacity: 1;
+    }
+
+    /* ==================== MONUMENTAL WORDMARK ==================== */
+    .giant-wordmark {
+      font-family: 'Unbounded', sans-serif;
+      font-weight: 900;
+      font-size: clamp(4.2rem, 16vw, 19rem);
+      line-height: 0.8;
+      letter-spacing: -0.045em;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    /* ==================== HEADER ADAPTIVE MODES ==================== */
+    #site-header {
+      transition: color 0.45s ease, border-color 0.45s ease, background-color 0.45s ease;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    #site-header.header-light {
+      color: #0B0B0C;
+      background: rgba(236, 235, 233, 0.65);
+      border-bottom: 1px solid rgba(11, 11, 12, 0.09);
+    }
+
+    #site-header.header-dark {
+      color: #F4F3F0;
+      background: rgba(11, 11, 12, 0.55);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Crisp Underline Sweep for Nav Links */
+    .nav-sweep {
+      position: relative;
+      display: inline-block;
+    }
+
+    .nav-sweep::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -3px;
+      width: 100%;
+      height: 1px;
+      background-color: currentColor;
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .nav-sweep:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+
+    /* Pulsing Crimson Status Dot */
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    .status-pulse {
+      animation: subtlePulse 2.2s ease-in-out infinite;
+    }
+
+    /* Precision Corner Crosshair Marks (+) */
+    .crosshair-box {
+      position: relative;
+    }
+    .crosshair-mark {
+      position: absolute;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      line-height: 1;
+      opacity: 0.45;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* ==================== SWISS GRID STACK ROWS ==================== */
+    .stack-row {
+      position: relative;
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+      transition: border-color 0.4s ease;
+    }
+
+    .stack-row:last-child {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    .stack-row::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(217, 22, 22, 0.12) 0%, rgba(255, 255, 255, 0.03) 55%, transparent 100%);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    .stack-row.active::before {
+      transform: scaleX(1);
+    }
+
+    .stack-row.active {
+      border-top-color: rgba(217, 22, 22, 0.7);
+    }
+
+    .stack-title {
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), color 0.35s ease;
+    }
+
+    .stack-row.active .stack-title {
+      transform: translateX(12px);
+      color: #FFFFFF;
+    }
+
+    .stack-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.48s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+    }
+
+    .stack-row.active .stack-body {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .stack-body-inner {
+      overflow: hidden;
+    }
+
+    /* ==================== KINETIC SPLIT-LETTER HEADING ==================== */
+    .kinetic-char {
+      display: inline-block;
+      transform: translateY(115%) skewY(6deg);
+      opacity: 0;
+      transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.55s ease;
+      will-change: transform, opacity;
+    }
+
+    .kinetic-revealed .kinetic-char {
+      transform: translateY(0%) skewY(0deg);
+      opacity: 1;
+    }
+
+    /* ==================== ANODIZED OBSIDIAN PROJECT PLATES ==================== */
+    .editorial-plate {
+      position: relative;
+      background-color: #0E0E11;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: border-color 0.45s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+    }
+
+    .editorial-plate:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .editorial-plate.flagship-plate {
+      border-top: 2px solid #D91616;
+    }
+
+    .editorial-plate.flagship-plate:hover {
+      border-color: rgba(255, 255, 255, 0.26);
+      border-top-color: #D91616;
+    }
+
+    .metallic-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      z-index: 2;
+      mix-blend-mode: soft-light;
+    }
+
+    .editorial-plate:hover .metallic-sheen {
+      opacity: 1;
+    }
+
+    /* ==================== ARCHITECTURAL FOOTER SOCIAL ROWS ==================== */
+    .social-row {
+      position: relative;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      transition: padding-left 0.38s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .social-row:last-child {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .social-row:hover {
+      padding-left: 14px;
+      background-color: rgba(255, 255, 255, 0.045);
+      border-top-color: rgba(255, 255, 255, 0.38);
+    }
+
+    .social-arrow {
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .social-row:hover .social-arrow {
+      transform: translate(4px, -4px);
+    }
+
+    /* Custom Minimal Scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0B0C;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D91616;
+    }
+  </style>
+</head>
+<body>
+  <!-- Tactile Animated Film-Grain Overlay -->
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- Dynamic Scroll-Interpolated Background & Architectural Hairline Grid -->
+  <div id="dynamic-bg" aria-hidden="true"></div>
+  <div class="architectural-grid" aria-hidden="true"></div>
+
+  <!-- Master Fixed 3D WebGL Canvas -->
+  <canvas id="webgl-main" aria-hidden="true"></canvas>
+
+  <!-- Precision Custom Cursor (Dot + Architectural Ring with Micro-Label) -->
+  <div id="cursor-dot" aria-hidden="true"></div>
+  <div id="cursor-ring" aria-hidden="true">
+    <span id="cursor-label">VIEW</span>
+  </div>
+
+  <!-- ==================== 1. LUXURY PRELOADER CURTAIN ==================== -->
+  <div id="preloader" role="status" aria-label="Loading WODEPY">
+    <!-- Top Corner Telemetry -->
+    <div class="flex items-center justify-between font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#0B0B0C]/70">
+      <div class="flex items-center gap-3">
+        <span class="w-2 h-2 bg-[#D91616] inline-block"></span>
+        <span>SYS.BOOT // WODEPY.OS</span>
+      </div>
+      <div class="flex items-center gap-6">
+        <span class="hidden sm:inline">LOC: 55.75° N, 37.61° E</span>
+        <button id="skip-preloader" type="button" data-cursor="SKIP"
+                class="border-b border-[#0B0B0C]/40 hover:border-[#D91616] hover:text-[#D91616] transition-colors pb-0.5">
+          SKIP [ESC]
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Monumental Tabular Counter -->
+    <div class="flex items-end justify-between border-t border-[#0B0B0C]/10 pt-6">
+      <div class="space-y-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#0B0B0C]/55">
+        <div>EDITION 2026 // PORTFOLIO &amp; INDEX</div>
+        <div>STUDIO PBR CHROME ENGINE</div>
+      </div>
+
+      <div class="flex items-baseline gap-2 select-none">
+        <span id="preloader-counter" class="font-display font-black text-5xl sm:text-7xl md:text-8xl tracking-[-0.04em] text-[#0B0B0C] tabular-nums leading-none">
+          000
+        </span>
+        <span class="font-mono text-xs text-[#D91616] font-medium">%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. FIXED ARCHITECTURAL HEADER ==================== -->
+  <header id="site-header" class="header-light fixed top-0 left-0 right-0 z-50 px-5 sm:px-10 py-4">
+    <div class="max-w-[1640px] mx-auto flex items-center justify-between gap-4">
+      <!-- Left: Geometric Red Square Badge + WODEPY + Live Status Dot -->
+      <a href="#hero" class="nav-link flex items-center gap-3.5 group" data-cursor="TOP">
+        <span class="w-7 h-7 bg-[#D91616] flex items-center justify-center transition-transform duration-500 group-hover:rotate-90">
+          <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0L14.2 9.8L24 12L14.2 14.2L12 24L9.8 14.2L0 12L9.8 9.8L12 0Z"/>
+          </svg>
+        </span>
+        <span class="font-display font-extrabold text-sm sm:text-base tracking-[-0.03em] uppercase">WODEPY</span>
+        <span class="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-[#D91616] status-pulse"></span>
+      </a>
+
+      <!-- Center: Minimalist Navigation Links -->
+      <nav class="hidden md:flex items-center gap-10 font-mono text-[11px] uppercase tracking-[0.18em]">
+        <a href="#stack" class="nav-link nav-sweep py-1" data-cursor="GO">Stack</a>
+        <a href="#projects" class="nav-link nav-sweep py-1" data-cursor="GO">Projects</a>
+        <a href="#socials" class="nav-link nav-sweep py-1" data-cursor="GO">Socials</a>
+        <a href="#contact" class="nav-link nav-sweep py-1" data-cursor="GO">Contact</a>
+      </nav>
+
+      <!-- Right: Magnetic Pill CTA Telegram -->
+      <a href="https://t.me/zxeoh" target="_blank" rel="noopener noreferrer" data-cursor="OPEN"
+         class="magnetic-el inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#0B0B0C] text-[#F4F3F0] border border-white/15 hover:bg-[#D91616] hover:border-[#D91616] transition-colors duration-300 font-mono text-[11px] font-medium uppercase tracking-[0.16em]">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#D91616] status-pulse"></span>
+        <span>Telegram</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="relative z-10">
+
+    <!-- ==================== 3. HERO SECTION (EDITORIAL COVER) ==================== -->
+    <section id="hero" class="relative min-h-screen w-full flex flex-col justify-between pt-24 pb-5 px-5 sm:px-10 overflow-hidden">
+      <!-- Top Architectural Metadata Bar -->
+      <div class="relative z-30 max-w-[1640px] w-full mx-auto flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#0B0B0C]/55 pt-2">
+        <span>INDEX // 00 — PROFILE</span>
+        <span class="hidden md:inline">SWISS NEO-BRUTALISM // CHROME EDITION</span>
+        <span>SCROLL TO EXPLORE ↓</span>
+      </div>
+
+      <!-- Mid Editorial Columns (z-30 above 3D scene) -->
+      <div class="relative z-30 max-w-[1640px] w-full mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center py-10">
+        <!-- Left Mid: Editorial Manifesto + Magnetic CTA -->
+        <div class="lg:col-span-4 space-y-7">
+          <div class="reveal-mask">
+            <div class="reveal-item flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.22em] text-[#D91616] font-medium" style="transition-delay: 80ms;">
+              <span class="w-4 h-[1px] bg-[#D91616]"></span>
+              <span>MANIFESTO</span>
+            </div>
+          </div>
+
+          <div class="reveal-mask">
+            <p class="reveal-item font-sans font-normal text-base sm:text-lg md:text-[19px] leading-[1.45] tracking-[-0.015em] text-[#0B0B0C] max-w-sm" style="transition-delay: 180ms;">
+              CREATIVE DEVELOPER &amp; CONTENT CREATOR. BUILDING PROJECTS &amp; DIGITAL CHAOS.
+            </p>
+          </div>
+
+          <div class="reveal-mask pt-1">
+            <div class="reveal-item flex flex-wrap items-center gap-4" style="transition-delay: 280ms;">
+              <a href="https://t.me/zxeoh" target="_blank" rel="noopener noreferrer" data-cursor="OPEN"
+                 class="magnetic-el inline-flex items-center gap-3 px-7 py-3.5 bg-[#0B0B0C] text-[#F4F3F0] hover:bg-[#D91616] transition-colors duration-300 font-mono text-[11px] uppercase tracking-[0.18em]">
+                <span>Telegram</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <a href="#projects" class="nav-link font-mono text-[11px] uppercase tracking-[0.18em] text-[#0B0B0C]/75 hover:text-[#0B0B0C] border-b border-[#0B0B0C]/30 pb-1 transition-colors" data-cursor="VIEW">
+                Selected Work
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Negative Space for 3D Sculpted Chrome Sphere -->
+        <div class="hidden lg:block lg:col-span-4 h-72 pointer-events-none"></div>
+
+        <!-- Right Mid: High-Craft Technical Badge Plate with Crosshair Corners -->
+        <div class="lg:col-span-4 flex lg:justify-end">
+          <div class="reveal-mask w-full max-w-[360px]">
+            <div class="reveal-item crosshair-box border border-[#0B0B0C]/15 bg-[#ECEBE9]/65 backdrop-blur-md p-6 text-[#0B0B0C]" style="transition-delay: 240ms;">
+              <!-- Crosshair Corners -->
+              <span class="crosshair-mark -top-1.5 -left-1">+</span>
+              <span class="crosshair-mark -top-1.5 -right-1">+</span>
+              <span class="crosshair-mark -bottom-1.5 -left-1">+</span>
+              <span class="crosshair-mark -bottom-1.5 -right-1">+</span>
+
+              <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#0B0B0C]/50 pb-3.5 mb-4 border-b border-[#0B0B0C]/10">
+                <span>TELEMETRY // LIVE</span>
+                <span class="flex items-center gap-1.5 text-[#D91616]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#D91616] status-pulse"></span>
+                  ACTIVE
+                </span>
+              </div>
+
+              <div class="font-mono text-[11px] sm:text-xs leading-relaxed tracking-[0.06em] uppercase">
+                <span class="text-[#0B0B0C]/45">STATUS:</span>
+                <span class="font-medium text-[#0B0B0C]"> КОНЧЕННЫЙ ВАЙБКОДЕР</span>
+                <span class="text-[#D91616]"> // </span>
+                <span class="text-[#0B0B0C]/80">100% 3D &amp; CODE</span>
+              </div>
+
+              <div class="mt-5 pt-3.5 border-t border-[#0B0B0C]/10 flex items-center justify-between font-mono text-[10px] text-[#0B0B0C]/55 uppercase tracking-[0.14em] tabular-nums">
+                <span id="telemetry-fps">60 FPS</span>
+                <span id="telemetry-scroll">Y: 0000 PX</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Monumental WODEPY Wordmark (z-10 behind z-20 Chrome Chains for true 3D depth) -->
+      <div class="relative z-10 w-full max-w-[1720px] mx-auto pt-4 pointer-events-none">
+        <div class="reveal-mask">
+          <h1 class="reveal-item giant-wordmark text-[#0B0B0C] text-center w-full" style="transition-delay: 340ms;">
+            WODEPY
+          </h1>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. STACK & SKILLS SECTION (SWISS GRID) ==================== -->
+    <section id="stack" class="relative min-h-screen w-full py-28 sm:py-36 px-5 sm:px-10 text-[#F4F3F0]">
+      <div class="relative z-30 max-w-[1640px] mx-auto">
+        <!-- Editorial Section Header -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end pb-12 mb-12 border-b border-white/10">
+          <div class="lg:col-span-7">
+            <div class="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#D91616] mb-4">
+              INDEX // 01 — CAPABILITIES
+            </div>
+            <h2 class="font-display font-black text-3xl sm:text-5xl md:text-6xl uppercase tracking-[-0.04em] leading-[0.95]">
+              STACK &amp; SKILLS
+            </h2>
+          </div>
+          <div class="lg:col-span-5 lg:text-right">
+            <p class="font-sans font-light text-sm sm:text-base text-white/60 leading-relaxed max-w-md lg:ml-auto">
+              Системная архитектура на Rust, интерактивный 3D-веб, визуальный продакшн и авторское медиа-комьюнити.
+            </p>
+          </div>
+        </div>
+
+        <!-- 2-Column Layout: Left Swiss Hairline List + Right Frameless Studio 3D Sculpture -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+          <!-- Left: Full-Width Hairline Rows (01–04) -->
+          <div class="lg:col-span-7 flex flex-col" id="stack-list">
+
+            <!-- 01: RUST DEVELOPMENT -->
+            <div class="stack-row active py-8 px-2 sm:px-4" data-stack-index="0" data-cursor="VIEW">
+              <div class="relative z-10 flex items-baseline justify-between gap-4">
+                <div class="flex items-baseline gap-6 sm:gap-9">
+                  <span class="font-mono text-[11px] text-[#D91616] tracking-[0.15em]">01</span>
+                  <h3 class="stack-title font-display font-extrabold text-xl sm:text-3xl md:text-[34px] uppercase tracking-[-0.03em] text-white/85">
+                    RUST DEVELOPMENT
+                  </h3>
+                </div>
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-white/35 hidden sm:inline">SYSTEMS</span>
+              </div>
+              <div class="stack-body relative z-10">
+                <div class="stack-body-inner pl-11 sm:pl-16 pt-4">
+                  <p class="font-sans font-light text-sm sm:text-[15px] text-white/75 leading-relaxed max-w-xl">
+                    Разработка системного софта, приложений и логики на Rust (включая проект «Квартира на Раст»).
+                  </p>
+                  <div class="mt-4 flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                    <span>RUST LANG</span>
+                    <span>/</span>
+                    <span>LOW-LEVEL LOGIC</span>
+                    <span>/</span>
+                    <span class="text-[#D91616]">КВАРТИРА НА РАСТ</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 02: CREATIVE CODING & WEB -->
+            <div class="stack-row py-8 px-2 sm:px-4" data-stack-index="1" data-cursor="VIEW">
+              <div class="relative z-10 flex items-baseline justify-between gap-4">
+                <div class="flex items-baseline gap-6 sm:gap-9">
+                  <span class="font-mono text-[11px] text-[#D91616] tracking-[0.15em]">02</span>
+                  <h3 class="stack-title font-display font-extrabold text-xl sm:text-3xl md:text-[34px] uppercase tracking-[-0.03em] text-white/85">
+                    CREATIVE CODING &amp; WEB
+                  </h3>
+                </div>
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-white/35 hidden sm:inline">WEBGL / UI</span>
+              </div>
+              <div class="stack-body relative z-10">
+                <div class="stack-body-inner pl-11 sm:pl-16 pt-4">
+                  <p class="font-sans font-light text-sm sm:text-[15px] text-white/75 leading-relaxed max-w-xl">
+                    Интерактивные веб-интерфейсы, анимации и нестандартные сайты.
+                  </p>
+                  <div class="mt-4 flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                    <span>THREE.JS</span>
+                    <span>/</span>
+                    <span>GLSL &amp; MOTION</span>
+                    <span>/</span>
+                    <span>EDITORIAL WEB</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 03: CONTENT & MEDIA -->
+            <div class="stack-row py-8 px-2 sm:px-4" data-stack-index="2" data-cursor="VIEW">
+              <div class="relative z-10 flex items-baseline justify-between gap-4">
+                <div class="flex items-baseline gap-6 sm:gap-9">
+                  <span class="font-mono text-[11px] text-[#D91616] tracking-[0.15em]">03</span>
+                  <h3 class="stack-title font-display font-extrabold text-xl sm:text-3xl md:text-[34px] uppercase tracking-[-0.03em] text-white/85">
+                    CONTENT &amp; MEDIA
+                  </h3>
+                </div>
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-white/35 hidden sm:inline">DIRECTION</span>
+              </div>
+              <div class="stack-body relative z-10">
+                <div class="stack-body-inner pl-11 sm:pl-16 pt-4">
+                  <p class="font-sans font-light text-sm sm:text-[15px] text-white/75 leading-relaxed max-w-xl">
+                    Создание видеоконтента, эдитов и ведение каналов на TikTok и YouTube.
+                  </p>
+                  <div class="mt-4 flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                    <span>TIKTOK @WODEPY</span>
+                    <span>/</span>
+                    <span>YOUTUBE @WODEPY</span>
+                    <span>/</span>
+                    <span>VISUAL EDITS</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 04: COMMUNITY & TELEGRAM -->
+            <div class="stack-row py-8 px-2 sm:px-4" data-stack-index="3" data-cursor="VIEW">
+              <div class="relative z-10 flex items-baseline justify-between gap-4">
+                <div class="flex items-baseline gap-6 sm:gap-9">
+                  <span class="font-mono text-[11px] text-[#D91616] tracking-[0.15em]">04</span>
+                  <h3 class="stack-title font-display font-extrabold text-xl sm:text-3xl md:text-[34px] uppercase tracking-[-0.03em] text-white/85">
+                    COMMUNITY &amp; TELEGRAM
+                  </h3>
+                </div>
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-white/35 hidden sm:inline">NETWORK</span>
+              </div>
+              <div class="stack-body relative z-10">
+                <div class="stack-body-inner pl-11 sm:pl-16 pt-4">
+                  <p class="font-sans font-light text-sm sm:text-[15px] text-white/75 leading-relaxed max-w-xl">
+                    Ведение авторского Telegram-канала и комьюнити.
+                  </p>
+                  <div class="mt-4 flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                    <span>T.ME/XUILLLU</span>
+                    <span>/</span>
+                    <span>DEVLOG &amp; BACKSTAGE</span>
+                    <span>/</span>
+                    <span>DIRECT @ZXEOH</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Right: Frameless Floating Studio-Lit 3D Sculpture Specimen -->
+          <div class="lg:col-span-5 lg:sticky lg:top-28">
+            <div class="crosshair-box relative w-full h-[360px] sm:h-[440px]">
+              <span class="crosshair-mark top-0 left-0 text-white">+</span>
+              <span class="crosshair-mark top-0 right-0 text-white">+</span>
+              <span class="crosshair-mark bottom-0 left-0 text-white">+</span>
+              <span class="crosshair-mark bottom-0 right-0 text-white">+</span>
+
+              <canvas id="webgl-stack" class="w-full h-full block"></canvas>
+
+              <!-- Minimal Floating Caption -->
+              <div class="absolute bottom-2 inset-x-4 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 pointer-events-none">
+                <span id="stack-specimen-label">SPECIMEN 01 // SCULPTED TORUS</span>
+                <span>PBR CHROME</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. SELECTED PROJECTS (HIGH-FASHION GALLERY) ==================== -->
+    <section id="projects" class="relative min-h-screen w-full py-28 sm:py-40 px-5 sm:px-10 text-[#F4F3F0]">
+      <div class="max-w-[1640px] mx-auto">
+        <!-- Kinetic Split-Letter Heading -->
+        <div class="relative z-30 mb-20 sm:mb-28">
+          <div class="flex items-center justify-between font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#D91616] mb-5">
+            <span>INDEX // 02 — ARCHIVE &amp; BUILDS</span>
+            <span class="text-white/35 hidden sm:inline">04 FEATURED WORKS</span>
+          </div>
+          <h2 id="kinetic-projects-title" class="font-display font-black text-4xl sm:text-6xl md:text-8xl uppercase tracking-[-0.04em] leading-[0.9] overflow-hidden text-[#F4F3F0]">
+            SELECTED PROJECTS
+          </h2>
+        </div>
+
+        <!-- Asymmetric Parallax Editorial Gallery -->
+        <!-- Flagship Card is z-[25] (3D Chrome Chain passes BEHIND it); Side Cards are z-[15] (3D Chain passes OVER edges) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-y-14 lg:gap-x-12 items-start relative">
+
+          <!-- 01. FLAGSHIP CARD: КВАРТИРА НА РАСТ -->
+          <article class="lg:col-span-9 lg:col-start-2 relative z-[25] parallax-card" data-parallax-speed="-0.05">
+            <div class="editorial-plate flagship-plate interactive-plate" data-cursor="OPEN">
+              <div class="metallic-sheen"></div>
+
+              <!-- Bespoke Architectural Blueprint SVG Header -->
+              <div class="relative h-56 sm:h-72 w-full border-b border-white/10 bg-[#0A0A0D] overflow-hidden flex items-center justify-center">
+                <svg class="w-full h-full opacity-90" viewBox="0 0 960 320" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+                  <!-- Precision Architectural Grid -->
+                  <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+                    <line x1="0" y1="80" x2="960" y2="80"/>
+                    <line x1="0" y1="160" x2="960" y2="160"/>
+                    <line x1="0" y1="240" x2="960" y2="240"/>
+                    <line x1="160" y1="0" x2="160" y2="320"/>
+                    <line x1="320" y1="0" x2="320" y2="320"/>
+                    <line x1="480" y1="0" x2="480" y2="320"/>
+                    <line x1="640" y1="0" x2="640" y2="320"/>
+                    <line x1="800" y1="0" x2="800" y2="320"/>
+                  </g>
+                  <!-- Isometric Architectural Wireframe Structure (Rust Apartment Blueprint) -->
+                  <g transform="translate(480, 165)">
+                    <polygon points="0,-105 160,-35 0,35 -160,-35" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+                    <polygon points="0,-55 160,15 0,85 -160,15" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+                    <polygon points="0,-105 90,-65 0,-25 -90,-65" stroke="#D91616" stroke-width="1.2" fill="rgba(217,22,22,0.06)"/>
+                    <line x1="-160" y1="-35" x2="-160" y2="15" stroke="rgba(255,255,255,0.2)"/>
+                    <line x1="160" y1="-35" x2="160" y2="15" stroke="rgba(255,255,255,0.2)"/>
+                    <line x1="0" y1="35" x2="0" y2="85" stroke="#D91616" stroke-width="1.2"/>
+                    <line x1="0" y1="-105" x2="0" y2="35" stroke="rgba(255,255,255,0.12)" stroke-dasharray="3 4"/>
+                    <circle cx="0" cy="-65" r="3.5" fill="#D91616"/>
+                    <circle cx="160" cy="-35" r="2.5" fill="#FFFFFF" fill-opacity="0.5"/>
+                    <circle cx="-160" cy="-35" r="2.5" fill="#FFFFFF" fill-opacity="0.5"/>
+                  </g>
+                  <!-- Blueprint Dimension Lines -->
+                  <g stroke="rgba(255,255,255,0.25)" stroke-width="0.8">
+                    <line x1="160" y1="275" x2="800" y2="275"/>
+                    <line x1="160" y1="268" x2="160" y2="282"/>
+                    <line x1="800" y1="268" x2="800" y2="282"/>
+                  </g>
+                  <text x="36" y="40" fill="rgba(255,255,255,0.45)" font-family="JetBrains Mono" font-size="10" letter-spacing="2">BLUEPRINT // RS-CORE-01</text>
+                  <text x="924" y="40" text-anchor="end" fill="#D91616" font-family="JetBrains Mono" font-size="10" letter-spacing="2">FLAGSHIP BUILD</text>
+                  <text x="480" y="296" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-family="JetBrains Mono" font-size="9" letter-spacing="3">ARCH // MEMORY-SAFE ARCHITECTURE</text>
+                </svg>
+              </div>
+
+              <!-- Card Content -->
+              <div class="relative z-10 p-7 sm:p-11 grid grid-cols-1 md:grid-cols-12 gap-8 items-end">
+                <div class="md:col-span-8 space-y-4">
+                  <div class="flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.2em]">
+                    <span class="text-[#D91616]">01 // FLAGSHIP</span>
+                    <span class="text-white/35">RUST SYSTEMS</span>
+                  </div>
+                  <h3 class="font-display font-black text-3xl sm:text-5xl uppercase tracking-[-0.035em] leading-[0.95] text-white">
+                    КВАРТИРА НА РАСТ
+                  </h3>
+                  <p class="font-sans font-light text-sm sm:text-base text-white/70 leading-relaxed max-w-2xl">
+                    Флагманский проект, написанный на языке Rust. Крупная системная архитектура, бескомпромиссная производительность и фирменный инженерный почерк WODEPY.
+                  </p>
+                </div>
+
+                <div class="md:col-span-4 flex md:justify-end">
+                  <a href="https://github.com/MMMexi" target="_blank" rel="noopener noreferrer" data-cursor="OPEN"
+                     class="magnetic-el inline-flex items-center gap-3 px-6 py-3.5 bg-[#F4F3F0] text-[#0B0B0C] hover:bg-[#D91616] hover:text-white transition-colors duration-300 font-mono text-[11px] font-medium uppercase tracking-[0.16em]">
+                    <span>Репозиторий</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 02. WODEPY MEDIA HUB -->
+          <article class="lg:col-span-5 lg:col-start-1 lg:mt-8 relative z-[15] parallax-card" data-parallax-speed="0.07">
+            <div class="editorial-plate interactive-plate" data-cursor="OPEN">
+              <div class="metallic-sheen"></div>
+
+              <!-- Editorial Kinetic Waveform / Film-Frame SVG -->
+              <div class="relative h-48 w-full border-b border-white/10 bg-[#0A0A0D] overflow-hidden">
+                <svg class="w-full h-full" viewBox="0 0 540 220" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+                  <rect x="24" y="24" width="492" height="172" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+                  <line x1="24" y1="110" x2="516" y2="110" stroke="rgba(255,255,255,0.08)" stroke-dasharray="2 4"/>
+                  <!-- Kinetic Frequency Bars -->
+                  <g stroke="#F4F3F0" stroke-width="1.5" stroke-opacity="0.7">
+                    <line x1="90" y1="90" x2="90" y2="130"/>
+                    <line x1="115" y1="74" x2="115" y2="146"/>
+                    <line x1="140" y1="58" x2="140" y2="162"/>
+                    <line x1="165" y1="84" x2="165" y2="136"/>
+                    <line x1="190" y1="48" x2="190" y2="172" stroke="#D91616" stroke-opacity="1"/>
+                    <line x1="215" y1="68" x2="215" y2="152"/>
+                    <line x1="240" y1="94" x2="240" y2="126"/>
+                    <line x1="265" y1="54" x2="265" y2="166"/>
+                    <line x1="290" y1="42" x2="290" y2="178" stroke="#D91616" stroke-opacity="1"/>
+                    <line x1="315" y1="72" x2="315" y2="148"/>
+                    <line x1="340" y1="86" x2="340" y2="134"/>
+                    <line x1="365" y1="62" x2="365" y2="158"/>
+                    <line x1="390" y1="80" x2="390" y2="140"/>
+                    <line x1="415" y1="92" x2="415" y2="128"/>
+                    <line x1="440" y1="76" x2="440" y2="144"/>
+                  </g>
+                  <text x="38" y="44" fill="rgba(255,255,255,0.45)" font-family="JetBrains Mono" font-size="9" letter-spacing="2">REC ● 60FPS // 4K</text>
+                  <text x="502" y="44" text-anchor="end" fill="rgba(255,255,255,0.45)" font-family="JetBrains Mono" font-size="9" letter-spacing="2">@WODEPY</text>
+                </svg>
+              </div>
+
+              <div class="relative z-10 p-7 sm:p-8 space-y-5">
+                <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-white/45">
+                  <span class="text-[#D91616]">02 // MEDIA HUB</span>
+                  <span>YOUTUBE / TIKTOK</span>
+                </div>
+                <h3 class="font-display font-extrabold text-2xl sm:text-3xl uppercase tracking-[-0.03em]">
+                  WODEPY MEDIA HUB
+                </h3>
+                <p class="font-sans font-light text-sm text-white/65 leading-relaxed">
+                  Контент-продакшн, визуалы и ролики для TikTok и YouTube (<span class="text-white">@wodepy</span>).
+                </p>
+                <div class="pt-4 border-t border-white/10 flex items-center gap-6 font-mono text-[11px] uppercase tracking-[0.16em]">
+                  <a href="https://www.youtube.com/@wodepy" target="_blank" rel="noopener noreferrer" class="nav-sweep text-white hover:text-[#D91616] transition-colors" data-cursor="OPEN">
+                    YouTube ↗
+                  </a>
+                  <a href="https://www.tiktok.com/@wodepy" target="_blank" rel="noopener noreferrer" class="nav-sweep text-white/65 hover:text-white transition-colors" data-cursor="OPEN">
+                    TikTok ↗
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 03. XUILLLU ARCHIVE -->
+          <article class="lg:col-span-6 lg:col-start-7 lg:mt-28 relative z-[15] parallax-card" data-parallax-speed="-0.08">
+            <div class="editorial-plate interactive-plate" data-cursor="OPEN">
+              <div class="metallic-sheen"></div>
+
+              <!-- Minimalist Brutalist Editorial Grid / Terminal SVG -->
+              <div class="relative h-48 w-full border-b border-white/10 bg-[#0A0A0D] overflow-hidden">
+                <svg class="w-full h-full" viewBox="0 0 620 220" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+                  <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+                    <line x1="0" y1="55" x2="620" y2="55"/>
+                    <line x1="0" y1="110" x2="620" y2="110"/>
+                    <line x1="0" y1="165" x2="620" y2="165"/>
+                    <line x1="155" y1="0" x2="155" y2="220"/>
+                    <line x1="310" y1="0" x2="310" y2="220"/>
+                    <line x1="465" y1="0" x2="465" y2="220"/>
+                  </g>
+                  <rect x="36" y="72" width="12" height="12" fill="#D91616"/>
+                  <text x="60" y="82" fill="#F4F3F0" font-family="JetBrains Mono" font-size="11" letter-spacing="2">&gt; FEED://T.ME/XUILLLU</text>
+                  <text x="60" y="128" fill="rgba(255,255,255,0.45)" font-family="JetBrains Mono" font-size="10" letter-spacing="1.5">01_DEVLOG // 02_BACKSTAGE // 03_ARCHIVE</text>
+                  <line x1="60" y1="150" x2="360" y2="150" stroke="rgba(255,255,255,0.2)"/>
+                  <circle cx="568" cy="40" r="4" fill="#D91616"/>
+                </svg>
+              </div>
+
+              <div class="relative z-10 p-7 sm:p-8 space-y-5">
+                <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-white/45">
+                  <span class="text-[#D91616]">03 // TELEGRAM CHANNEL</span>
+                  <span>T.ME/XUILLLU</span>
+                </div>
+                <h3 class="font-display font-extrabold text-2xl sm:text-3xl uppercase tracking-[-0.03em]">
+                  XUILLLU ARCHIVE
+                </h3>
+                <p class="font-sans font-light text-sm text-white/65 leading-relaxed">
+                  Авторский блог, щитпост и бэкстейдж разработки в Telegram (<span class="text-white">t.me/xuilllu</span>).
+                </p>
+                <div class="pt-4 border-t border-white/10 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.16em]">
+                  <span class="text-white/35 text-[10px]">LIVE BROADCAST</span>
+                  <a href="https://t.me/xuilllu" target="_blank" rel="noopener noreferrer" class="nav-sweep text-white hover:text-[#D91616] transition-colors" data-cursor="OPEN">
+                    Открыть канал ↗
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 04. GITHUB // MMMEXI -->
+          <article class="lg:col-span-6 lg:col-start-2 lg:mt-4 relative z-[15] parallax-card" data-parallax-speed="0.05">
+            <div class="editorial-plate interactive-plate" data-cursor="OPEN">
+              <div class="metallic-sheen"></div>
+
+              <!-- Precision Monochrome Commit / Code Matrix SVG -->
+              <div class="relative h-48 w-full border-b border-white/10 bg-[#0A0A0D] overflow-hidden flex items-center justify-center">
+                <svg class="w-full h-full" viewBox="0 0 620 220" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+                  <g transform="translate(56, 48)">
+                    <!-- 16x5 Commit Matrix -->
+                    <script type="text/plain"></script>
+                    <g fill="rgba(255,255,255,0.08)">
+                      <rect x="0" y="0" width="22" height="18"/><rect x="32" y="0" width="22" height="18" fill="rgba(255,255,255,0.22)"/><rect x="64" y="0" width="22" height="18"/><rect x="96" y="0" width="22" height="18" fill="#D91616"/><rect x="128" y="0" width="22" height="18"/><rect x="160" y="0" width="22" height="18" fill="rgba(255,255,255,0.35)"/><rect x="192" y="0" width="22" height="18"/><rect x="224" y="0" width="22" height="18" fill="rgba(255,255,255,0.18)"/><rect x="256" y="0" width="22" height="18"/><rect x="288" y="0" width="22" height="18" fill="#D91616"/><rect x="320" y="0" width="22" height="18"/><rect x="352" y="0" width="22" height="18" fill="rgba(255,255,255,0.25)"/><rect x="384" y="0" width="22" height="18"/><rect x="416" y="0" width="22" height="18" fill="rgba(255,255,255,0.4)"/><rect x="448" y="0" width="22" height="18"/><rect x="480" y="0" width="22" height="18"/>
+
+                      <rect x="0" y="28" width="22" height="18" fill="rgba(255,255,255,0.2)"/><rect x="32" y="28" width="22" height="18"/><rect x="64" y="28" width="22" height="18" fill="#D91616"/><rect x="96" y="28" width="22" height="18" fill="rgba(255,255,255,0.45)"/><rect x="128" y="28" width="22" height="18" fill="rgba(255,255,255,0.18)"/><rect x="160" y="28" width="22" height="18"/><rect x="192" y="28" width="22" height="18" fill="rgba(255,255,255,0.3)"/><rect x="224" y="28" width="22" height="18"/><rect x="256" y="28" width="22" height="18" fill="rgba(255,255,255,0.5)"/><rect x="288" y="28" width="22" height="18"/><rect x="320" y="28" width="22" height="18" fill="#D91616"/><rect x="352" y="28" width="22" height="18"/><rect x="384" y="28" width="22" height="18" fill="rgba(255,255,255,0.28)"/><rect x="416" y="28" width="22" height="18"/><rect x="448" y="28" width="22" height="18" fill="rgba(255,255,255,0.32)"/><rect x="480" y="28" width="22" height="18"/>
+
+                      <rect x="0" y="56" width="22" height="18"/><rect x="32" y="56" width="22" height="18" fill="rgba(255,255,255,0.4)"/><rect x="64" y="56" width="22" height="18" fill="rgba(255,255,255,0.2)"/><rect x="96" y="56" width="22" height="18"/><rect x="128" y="56" width="22" height="18" fill="#D91616"/><rect x="160" y="56" width="22" height="18" fill="rgba(255,255,255,0.25)"/><rect x="192" y="56" width="22" height="18"/><rect x="224" y="56" width="22" height="18" fill="#D91616"/><rect x="256" y="56" width="22" height="18"/><rect x="288" y="56" width="22" height="18" fill="rgba(255,255,255,0.35)"/><rect x="320" y="56" width="22" height="18"/><rect x="352" y="56" width="22" height="18" fill="rgba(255,255,255,0.18)"/><rect x="384" y="56" width="22" height="18" fill="#D91616"/><rect x="416" y="56" width="22" height="18"/><rect x="448" y="56" width="22" height="18"/><rect x="480" y="56" width="22" height="18" fill="rgba(255,255,255,0.24)"/>
+
+                      <rect x="0" y="84" width="22" height="18" fill="rgba(255,255,255,0.28)"/><rect x="32" y="84" width="22" height="18"/><rect x="64" y="84" width="22" height="18"/><rect x="96" y="84" width="22" height="18" fill="rgba(255,255,255,0.2)"/><rect x="128" y="84" width="22" height="18"/><rect x="160" y="84" width="22" height="18" fill="#D91616"/><rect x="192" y="84" width="22" height="18" fill="rgba(255,255,255,0.38)"/><rect x="224" y="84" width="22" height="18"/><rect x="256" y="84" width="22" height="18" fill="rgba(255,255,255,0.2)"/><rect x="288" y="84" width="22" height="18"/><rect x="320" y="84" width="22" height="18" fill="rgba(255,255,255,0.45)"/><rect x="352" y="84" width="22" height="18"/><rect x="384" y="84" width="22" height="18"/><rect x="416" y="84" width="22" height="18" fill="#D91616"/><rect x="448" y="84" width="22" height="18" fill="rgba(255,255,255,0.18)"/><rect x="480" y="84" width="22" height="18"/>
+                    </g>
+                  </g>
+                  <text x="56" y="30" fill="rgba(255,255,255,0.4)" font-family="JetBrains Mono" font-size="9" letter-spacing="2">COMMIT GRAPH // GITHUB.COM/MMMEXI</text>
+                </svg>
+              </div>
+
+              <div class="relative z-10 p-7 sm:p-8 space-y-5">
+                <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-white/45">
+                  <span class="text-[#D91616]">04 // SOURCE CODE</span>
+                  <span>GH: MMMEXI</span>
+                </div>
+                <h3 class="font-display font-extrabold text-2xl sm:text-3xl uppercase tracking-[-0.03em]">
+                  GITHUB // MMMEXI
+                </h3>
+                <p class="font-sans font-light text-sm text-white/65 leading-relaxed">
+                  Профиль с исходниками, экспериментами и новыми пет-проектами.
+                </p>
+                <div class="pt-4 border-t border-white/10 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.16em]">
+                  <span class="text-white/35 text-[10px]">OPEN SOURCE</span>
+                  <a href="https://github.com/MMMexi" target="_blank" rel="noopener noreferrer" class="nav-sweep text-white hover:text-[#D91616] transition-colors" data-cursor="OPEN">
+                    GitHub Profile ↗
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. FOOTER: SOCIAL MATRIX & 3D LANYARD ID PASS ==================== -->
+    <footer id="socials" class="relative min-h-screen w-full pt-28 pb-10 px-5 sm:px-10 text-[#F4F3F0] flex flex-col justify-between">
+      <div id="contact" class="relative z-30 max-w-[1640px] w-full mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 gap-14 items-center">
+
+        <!-- Left Column: Monumental CTA + Architectural Social Matrix -->
+        <div class="lg:col-span-7 space-y-10">
+          <div class="space-y-5">
+            <div class="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-white/60">
+              INDEX // 03 — DIRECT UPLINK
+            </div>
+            <h2 class="font-display font-black text-4xl sm:text-6xl xl:text-[68px] uppercase tracking-[-0.04em] leading-[0.92]">
+              LET'S MAKE<br/>SOMETHING<br/>UNREAL.
+            </h2>
+          </div>
+
+          <!-- Tactile Copy @zxeoh Control -->
+          <div class="flex items-center gap-4">
+            <button id="copy-tg-btn" type="button" data-cursor="COPY"
+                    class="magnetic-el inline-flex items-center gap-3 px-5 py-3 border border-white/25 hover:border-white hover:bg-white hover:text-[#0B0B0C] transition-all duration-300 font-mono text-[11px] uppercase tracking-[0.18em]">
+              <span>COPY HANDLE: @ZXEOH</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="1"></rect>
+                <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
+              </svg>
+            </button>
+            <span id="copy-toast" class="font-mono text-[11px] uppercase tracking-[0.22em] text-white opacity-0 -translate-x-2 transition-all duration-300 pointer-events-none">
+              COPIED!
+            </span>
+          </div>
+
+          <!-- Clean Architectural Hairline Social Links (All 5) -->
+          <div class="flex flex-col pt-2">
+            <a href="https://t.me/zxeoh" target="_blank" rel="noopener noreferrer" data-cursor="OPEN"
+               class="social-row flex items-center justify-between py-4 px-2">
+              <div class="flex items-baseline gap-6">
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 w-28 sm:w-36">TELEGRAM</span>
+                <span class="font-display font-bold text-lg sm:text-xl tracking-[-0.02em]">@zxeoh</span>
+              </div>
+              <span class="social-arrow font-mono text-base text-white/75">↗</span>
+            </a>
+
+            <a href="https://t.me/xuilllu" target="_blank" rel="noopener noreferrer" data-cursor="OPEN"
+               class="social-row flex items-center justify-between py-4 px-2">
+              <div class="flex items-baseline gap-6">
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 w-28 sm:w-36">TG CHANNEL</span>
+                <span class="font-display font-bold text-lg sm:text-xl tracking-[-0.02em]">t.me/xuilllu</span>
+              </div>
+              <span class="social-arrow font-mono text-base text-white/75">↗</span>
+            </a>
+
+            <a href="https://github.com/MMMexi" target="_blank" rel="noopener noreferrer" data-cursor="OPEN"
+               class="social-row flex items-center justify-between py-4 px-2">
+              <div class="flex items-baseline gap-6">
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 w-28 sm:w-36">GITHUB</span>
+                <span class="font-display font-bold text-lg sm:text-xl tracking-[-0.02em]">MMMexi</span>
+              </div>
+              <span class="social-arrow font-mono text-base text-white/75">↗</span>
+            </a>
+
+            <a href="https://www.tiktok.com/@wodepy" target="_blank" rel="noopener noreferrer" data-cursor="OPEN"
+               class="social-row flex items-center justify-between py-4 px-2">
+              <div class="flex items-baseline gap-6">
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 w-28 sm:w-36">TIKTOK</span>
+                <span class="font-display font-bold text-lg sm:text-xl tracking-[-0.02em]">@wodepy</span>
+              </div>
+              <span class="social-arrow font-mono text-base text-white/75">↗</span>
+            </a>
+
+            <a href="https://www.youtube.com/@wodepy" target="_blank" rel="noopener noreferrer" data-cursor="OPEN"
+               class="social-row flex items-center justify-between py-4 px-2">
+              <div class="flex items-baseline gap-6">
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 w-28 sm:w-36">YOUTUBE</span>
+                <span class="font-display font-bold text-lg sm:text-xl tracking-[-0.02em]">@wodepy</span>
+              </div>
+              <span class="social-arrow font-mono text-base text-white/75">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Column: Ultra-Realistic 3D Lanyard ID Pass -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div id="badge-container" data-cursor="DRAG"
+               class="crosshair-box relative w-full h-[500px] sm:h-[580px] border border-white/10 bg-black/20 backdrop-blur-[2px] overflow-hidden select-none">
+            <span class="crosshair-mark top-2 left-2.5 text-white">+</span>
+            <span class="crosshair-mark top-2 right-2.5 text-white">+</span>
+            <span class="crosshair-mark bottom-2 left-2.5 text-white">+</span>
+            <span class="crosshair-mark bottom-2 right-2.5 text-white">+</span>
+
+            <canvas id="webgl-badge" class="w-full h-full block"></canvas>
+
+            <div class="absolute top-3.5 left-8 font-mono text-[10px] uppercase tracking-[0.22em] text-white/45 pointer-events-none">
+              ID PASS // PENDULUM PHYSICS
+            </div>
+            <div class="absolute bottom-3.5 inset-x-0 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-white/45 pointer-events-none">
+              DRAG OR FLICK TO INSPECT
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom Editorial Colophon -->
+      <div class="relative z-30 max-w-[1640px] w-full mx-auto mt-16 pt-6 border-t border-white/12 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.2em] text-white/45">
+        <span>© 2026 WODEPY // ALL RIGHTS RESERVED</span>
+        <span>КОНЧЕННЫЙ ВАЙБКОДЕР // 100% 3D &amp; CODE</span>
+        <a href="#hero" class="nav-link hover:text-white transition-colors" data-cursor="TOP">BACK TO TOP ↑</a>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. UTILITIES & GLOBAL STATE
+      // =========================================================================
+      const isMobile = () => window.innerWidth < 768;
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+
+      function lerpRGB(c1, c2, t) {
+        return `rgb(${Math.round(lerp(c1[0], c2[0], t))}, ${Math.round(lerp(c1[1], c2[1], t))}, ${Math.round(lerp(c1[2], c2[2], t))})`;
+      }
+
+      const pointer = {
+        x: 0,
+        y: 0,
+        targetX: 0,
+        targetY: 0,
+        clientX: window.innerWidth / 2,
+        clientY: window.innerHeight / 2,
+      };
+
+      // =========================================================================
+      // 2. PRECISION CUSTOM CURSOR & MAGNETIC CONTROLS
+      // =========================================================================
+      const cursorDot = document.getElementById('cursor-dot');
+      const cursorRing = document.getElementById('cursor-ring');
+      const cursorLabel = document.getElementById('cursor-label');
+      const ringPos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+      window.addEventListener('mousemove', (e) => {
+        pointer.clientX = e.clientX;
+        pointer.clientY = e.clientY;
+        pointer.targetX = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.targetY = -(e.clientY / window.innerHeight) * 2 + 1;
+      }, { passive: true });
+
+      document.addEventListener('mouseover', (e) => {
+        const target = e.target.closest('[data-cursor]');
+        if (target) {
+          cursorLabel.textContent = target.getAttribute('data-cursor') || 'VIEW';
+          cursorRing.classList.add('is-labeled');
+        }
+      });
+
+      document.addEventListener('mouseout', (e) => {
+        const target = e.target.closest('[data-cursor]');
+        if (target && !target.contains(e.relatedTarget)) {
+          cursorRing.classList.remove('is-labeled');
+        }
+      });
+
+      // Subtle Magnetic Pull on Primary CTA Buttons
+      document.querySelectorAll('.magnetic-el').forEach((el) => {
+        el.addEventListener('mousemove', (e) => {
+          const rect = el.getBoundingClientRect();
+          const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.22;
+          const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.22;
+          el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+        });
+        el.addEventListener('mouseleave', () => {
+          el.style.transform = 'translate3d(0, 0, 0)';
+        });
+      });
+
+      // =========================================================================
+      // 3. PROCEDURAL STUDIO SOFTBOX HDRI ENVIRONMENT MAP (PMREM)
+      // =========================================================================
+      function createStudioHDRI(renderer) {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 1024;
+          c.height = 512;
+          const ctx = c.getContext('2d');
+
+          // Base dark studio cyclorama gradient
+          const bg = ctx.createLinearGradient(0, 0, 0, 512);
+          bg.addColorStop(0.0, '#1A1B1F');
+          bg.addColorStop(0.45, '#0F1013');
+          bg.addColorStop(0.55, '#060608');
+          bg.addColorStop(1.0, '#040405');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, 1024, 512);
+
+          // Main Overhead Studio Softbox (High Contrast Crisp Highlight)
+          const topBox = ctx.createLinearGradient(0, 16, 0, 130);
+          topBox.addColorStop(0, '#FFFFFF');
+          topBox.addColorStop(0.7, '#F2F4F8');
+          topBox.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = topBox;
+          ctx.fillRect(140, 18, 744, 96);
+
+          // Left Crisp Vertical Rim-Light Strip (Cool Studio Silver)
+          const leftStrip = ctx.createLinearGradient(90, 0, 170, 0);
+          leftStrip.addColorStop(0, 'rgba(215,230,255,0)');
+          leftStrip.addColorStop(0.5, '#EDF4FF');
+          leftStrip.addColorStop(1, 'rgba(215,230,255,0)');
+          ctx.fillStyle = leftStrip;
+          ctx.fillRect(90, 60, 80, 320);
+
+          // Right Architectural Specular Strip (Warm Alabaster White)
+          const rightStrip = ctx.createLinearGradient(790, 0, 890, 0);
+          rightStrip.addColorStop(0, 'rgba(255,255,255,0)');
+          rightStrip.addColorStop(0.5, '#FFFFFF');
+          rightStrip.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = rightStrip;
+          ctx.fillRect(790, 50, 100, 330);
+
+          // Subtle Lacquer-Crimson Bounce Light Panel (Signature Accent Glint)
+          const redBounce = ctx.createRadialGradient(540, 310, 10, 540, 310, 160);
+          redBounce.addColorStop(0, 'rgba(225, 22, 22, 0.92)');
+          redBounce.addColorStop(0.45, 'rgba(180, 16, 16, 0.35)');
+          redBounce.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = redBounce;
+          ctx.fillRect(360, 150, 360, 300);
+
+          // Razor-Thin Horizon Specular Line (Classic Automotive/Chrome Reflection)
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.fillRect(0, 248, 1024, 4);
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.mapping = THREE.EquirectangularReflectionMapping;
+
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          pmrem.compileEquirectangularShader();
+          const envRT = pmrem.fromEquirectangular(tex);
+          tex.dispose();
+          pmrem.dispose();
+          return envRT.texture;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      // =========================================================================
+      // 4. HIGH-CRAFT PROCEDURAL GEOMETRIES (CHAMFERED CUBE & SMOOTH SPIKY STAR)
+      // =========================================================================
+      function createBeveledBoxGeometry(size = 0.44, radius = 0.06, bevel = 0.05) {
+        const half = size / 2 - bevel;
+        const shape = new THREE.Shape();
+        const r = Math.min(radius, half * 0.6);
+
+        shape.moveTo(-half + r, -half);
+        shape.lineTo(half - r, -half);
+        shape.quadraticCurveTo(half, -half, half, -half + r);
+        shape.lineTo(half, half - r);
+        shape.quadraticCurveTo(half, half, half - r, half);
+        shape.lineTo(-half + r, half);
+        shape.quadraticCurveTo(-half, half, -half, half - r);
+        shape.lineTo(-half, -half + r);
+        shape.quadraticCurveTo(-half, -half, -half + r, -half);
+
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: size - bevel * 2,
+          bevelEnabled: true,
+          bevelSegments: 4,
+          steps: 1,
+          bevelSize: bevel,
+          bevelThickness: bevel,
+          curveSegments: 8,
+        });
+        geo.center();
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      function createLuxurySpikyStar(chromeMat, crimsonMat, scale = 1.0) {
+        const group = new THREE.Group();
+        // Smooth high-segment sculpted spindle rays
+        const coneGeo = new THREE.ConeGeometry(0.16 * scale, 1.35 * scale, 24);
+        coneGeo.translate(0, 0.675 * scale, 0);
+
+        const rayDirs = [
+          new THREE.Vector3(0, 1, 0),
+          new THREE.Vector3(0, -1, 0),
+          new THREE.Vector3(1, 0, 0),
+          new THREE.Vector3(-1, 0, 0),
+          new THREE.Vector3(0, 0, 1),
+          new THREE.Vector3(0, 0, -1),
+          new THREE.Vector3(1, 1, 1).normalize(),
+          new THREE.Vector3(-1, 1, 1).normalize(),
+          new THREE.Vector3(1, -1, 1).normalize(),
+          new THREE.Vector3(-1, -1, 1).normalize(),
+          new THREE.Vector3(1, 1, -1).normalize(),
+          new THREE.Vector3(-1, 1, -1).normalize(),
+          new THREE.Vector3(1, -1, -1).normalize(),
+          new THREE.Vector3(-1, -1, -1).normalize(),
+        ];
+
+        const up = new THREE.Vector3(0, 1, 0);
+        rayDirs.forEach((dir, idx) => {
+          const isPrimary = idx < 6;
+          const mesh = new THREE.Mesh(coneGeo, isPrimary ? chromeMat : crimsonMat);
+          mesh.quaternion.setFromUnitVectors(up, dir);
+          if (!isPrimary) mesh.scale.set(0.75, 0.72, 0.75);
+          group.add(mesh);
+        });
+
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.36 * scale, 32, 32), chromeMat);
+        group.add(core);
+        return group;
+      }
+
+      // =========================================================================
+      // 5. LUXURY PHYSICAL MATERIALS FACTORY
+      // =========================================================================
+      function createLuxuryMaterials() {
+        return {
+          chrome: new THREE.MeshPhysicalMaterial({
+            color: 0xffffff,
+            metalness: 1.0,
+            roughness: 0.045,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.02,
+            envMapIntensity: 1.85,
+          }),
+          obsidian: new THREE.MeshPhysicalMaterial({
+            color: 0x0a0a0c,
+            metalness: 0.25,
+            roughness: 0.08,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.04,
+            envMapIntensity: 1.45,
+          }),
+          crimson: new THREE.MeshPhysicalMaterial({
+            color: 0xd91212,
+            metalness: 0.15,
+            roughness: 0.1,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.03,
+            envMapIntensity: 1.4,
+          }),
+          pearl: new THREE.MeshPhysicalMaterial({
+            color: 0xecebe9,
+            metalness: 0.08,
+            roughness: 0.12,
+            clearcoat: 0.9,
+            clearcoatRoughness: 0.05,
+            envMapIntensity: 1.15,
+          }),
+        };
+      }
+
+      // =========================================================================
+      // 6. SILKY INERTIAL SMOOTH SCROLL ENGINE
+      // =========================================================================
+      const scrollState = {
+        current: window.scrollY || 0,
+        target: window.scrollY || 0,
+        isPreloading: true,
+      };
+
+      window.addEventListener('wheel', (e) => {
+        if (scrollState.isPreloading) {
+          e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        scrollState.target = clamp(scrollState.target + e.deltaY * 0.9, 0, maxScroll);
+      }, { passive: false });
+
+      window.addEventListener('scroll', () => {
+        if (Math.abs(window.scrollY - scrollState.current) > 45) {
+          scrollState.current = window.scrollY;
+          scrollState.target = window.scrollY;
+        }
+      }, { passive: true });
+
+      document.querySelectorAll('.nav-link').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const href = link.getAttribute('href');
+          if (href && href.startsWith('#')) {
+            e.preventDefault();
+            const targetEl = document.querySelector(href);
+            if (targetEl) {
+              const top = targetEl.getBoundingClientRect().top + window.scrollY;
+              const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+              scrollState.target = clamp(top, 0, maxScroll);
+            }
+          }
+        });
+      });
+
+      // =========================================================================
+      // 7. MASTER 3D SCENE (HERO SCULPTED SPHERE + LIQUID CHROME CHAINS)
+      // =========================================================================
+      const mainCanvas = document.getElementById('webgl-main');
+      const mainRenderer = new THREE.WebGLRenderer({ canvas: mainCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      mainRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      mainRenderer.setSize(window.innerWidth, window.innerHeight);
+      mainRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      mainRenderer.toneMappingExposure = 1.15;
+
+      const mainScene = new THREE.Scene();
+      const mainEnv = createStudioHDRI(mainRenderer);
+      if (mainEnv) mainScene.environment = mainEnv;
+
+      const mainCamera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+      mainCamera.position.set(0, 0, 10.8);
+
+      // Clean Studio Key & Rim Lights
+      mainScene.add(new THREE.AmbientLight(0xffffff, 0.35));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+      keyLight.position.set(5, 8, 7);
+      mainScene.add(keyLight);
+      const crimsonBounce = new THREE.PointLight(0xd91212, 2.2, 20);
+      crimsonBounce.position.set(-5, -3.5, 4);
+      mainScene.add(crimsonBounce);
+
+      const mats = createLuxuryMaterials();
+
+      // Hero Sphere Assembly Group
+      const heroSphereGroup = new THREE.Group();
+      mainScene.add(heroSphereGroup);
+
+      const spikyStar = createLuxurySpikyStar(mats.chrome, mats.crimson, 1.05);
+      heroSphereGroup.add(spikyStar);
+
+      // Chamfered Luxury Cubes orbiting -> assembling into sphere
+      const cubeCount = isMobile() ? 24 : 40;
+      const beveledCubeGeo = createBeveledBoxGeometry(0.45, 0.065, 0.055);
+      const cubeData = [];
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+      for (let i = 0; i < cubeCount; i++) {
+        const y = 1 - (i / (cubeCount - 1)) * 2;
+        const r = Math.sqrt(1 - y * y);
+        const theta = goldenAngle * i;
+
+        const sphereR = 1.66 + (i % 3) * 0.11;
+        const assembledPos = new THREE.Vector3(
+          Math.cos(theta) * r * sphereR,
+          y * sphereR,
+          Math.sin(theta) * r * sphereR
+        );
+
+        const scatterR = 3.5 + (i % 5) * 0.6;
+        const scatterPos = assembledPos.clone().normalize().multiplyScalar(scatterR);
+        scatterPos.z += (Math.random() - 0.5) * 2.2;
+
+        const dispersePos = assembledPos.clone().multiplyScalar(2.6);
+        dispersePos.y += 8.6 + (i % 4) * 1.3;
+
+        const mat = i % 6 === 0 ? mats.crimson : (i % 4 === 0 ? mats.pearl : mats.obsidian);
+        const mesh = new THREE.Mesh(beveledCubeGeo, mat);
+        mesh.position.copy(scatterPos);
+        mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+        heroSphereGroup.add(mesh);
+
+        cubeData.push({
+          mesh,
+          assembledPos,
+          scatterPos,
+          dispersePos,
+          rotSpeed: new THREE.Vector3(
+            (Math.random() - 0.5) * 0.018,
+            (Math.random() - 0.5) * 0.018,
+            (Math.random() - 0.5) * 0.014
+          ),
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+
+      // High-Segment Interlocking Liquid-Chrome Chains
+      const chainGroup = new THREE.Group();
+      mainScene.add(chainGroup);
+
+      const linkGeo = new THREE.TorusGeometry(0.36, 0.105, 20, 36);
+      linkGeo.scale(1.45, 0.86, 1.0);
+
+      const linksPerChain = isMobile() ? 16 : 26;
+      const chain1 = [];
+      const chain2 = [];
+
+      function buildChain(target) {
+        for (let i = 0; i < linksPerChain; i++) {
+          const mesh = new THREE.Mesh(linkGeo, mats.chrome);
+          chainGroup.add(mesh);
+          target.push({
+            mesh,
+            pos: new THREE.Vector3(0, 0, -16),
+            vel: new THREE.Vector3(),
+            altTwist: i % 2 === 0 ? 0 : Math.PI / 2,
+          });
+        }
+      }
+      buildChain(chain1);
+      buildChain(chain2);
+
+      // =========================================================================
+      // 8. PRELOADER TIMELINE & EDITORIAL CURTAIN REVEAL
+      // =========================================================================
+      const preloaderEl = document.getElementById('preloader');
+      const preloaderCounterEl = document.getElementById('preloader-counter');
+      const skipBtn = document.getElementById('skip-preloader');
+
+      let preloadFinished = false;
+      let assemblyFactor = 0;
+      const preloadStart = performance.now();
+      const preloadDuration = 2000;
+
+      function completePreloader() {
+        if (preloadFinished) return;
+        preloadFinished = true;
+        preloaderCounterEl.textContent = '100';
+        setTimeout(() => {
+          preloaderEl.classList.add('loaded');
+          scrollState.isPreloading = false;
+          document.body.classList.add('site-ready');
+        }, 280);
+      }
+
+      skipBtn.addEventListener('click', completePreloader);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !preloadFinished) completePreloader();
+      });
+
+      // =========================================================================
+      // 9. STACK SECTION STUDIO 3D SCULPTURE VIEWPORT (#webgl-stack)
+      // =========================================================================
+      const stackCanvas = document.getElementById('webgl-stack');
+      const stackRenderer = new THREE.WebGLRenderer({ canvas: stackCanvas, antialias: true, alpha: true });
+      stackRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      stackRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      stackRenderer.toneMappingExposure = 1.18;
+
+      const stackScene = new THREE.Scene();
+      const stackEnv = createStudioHDRI(stackRenderer);
+      if (stackEnv) stackScene.environment = stackEnv;
+
+      const stackCamera = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
+      stackCamera.position.set(0, 0, 6.0);
+
+      stackScene.add(new THREE.AmbientLight(0xffffff, 0.3));
+      const sKey = new THREE.DirectionalLight(0xffffff, 1.5);
+      sKey.position.set(4, 6, 5);
+      stackScene.add(sKey);
+      const sRim = new THREE.PointLight(0xd91212, 2.5, 16);
+      sRim.position.set(-4, -2.5, 4);
+      stackScene.add(sRim);
+
+      const sMats = createLuxuryMaterials();
+      const sculptures = [];
+
+      // 01: Sculpted TorusKnot (RUST DEVELOPMENT)
+      const sc1 = new THREE.Group();
+      sc1.add(new THREE.Mesh(new THREE.TorusKnotGeometry(1.12, 0.34, 160, 28, 2, 3), sMats.chrome));
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.055, 20, 72), sMats.crimson);
+      ring1.rotation.x = Math.PI / 3;
+      sc1.add(ring1);
+      sculptures.push(sc1);
+
+      // 02: Faceted Crystal Core (CREATIVE CODING & WEB)
+      const sc2 = new THREE.Group();
+      sc2.add(new THREE.Mesh(new THREE.OctahedronGeometry(1.22, 0), sMats.crimson));
+      const cage = new THREE.Mesh(new THREE.IcosahedronGeometry(1.68, 1), new THREE.MeshStandardMaterial({
+        color: 0xffffff, metalness: 1, roughness: 0.08, wireframe: true
+      }));
+      sc2.add(cage);
+      sculptures.push(sc2);
+
+      // 03: Orbital Gyroscope Rings (CONTENT & MEDIA)
+      const sc3 = new THREE.Group();
+      sc3.add(new THREE.Mesh(new THREE.SphereGeometry(0.72, 36, 36), sMats.obsidian));
+      const gRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.09, 20, 72), sMats.chrome);
+      const gRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.065, 20, 72), sMats.crimson);
+      const gRing3 = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.045, 20, 72), sMats.chrome);
+      gRing1.rotation.set(0.5, 0.4, 0);
+      gRing2.rotation.set(-0.6, 0.9, 0.3);
+      gRing3.rotation.set(1.1, -0.3, 0.5);
+      sc3.add(gRing1, gRing2, gRing3);
+      sculptures.push(sc3);
+
+      // 04: Geometric Lattice Cluster (COMMUNITY & TELEGRAM)
+      const sc4 = new THREE.Group();
+      const miniCubeGeo = createBeveledBoxGeometry(0.52, 0.07, 0.055);
+      const offsets = [
+        [0, 0, 0, true], [0.95, 0, 0, false], [-0.95, 0, 0, false],
+        [0, 0.95, 0, false], [0, -0.95, 0, false], [0, 0, 0.95, false], [0, 0, -0.95, false]
+      ];
+      offsets.forEach(([x, y, z, isCenter]) => {
+        const m = new THREE.Mesh(miniCubeGeo, isCenter ? sMats.crimson : sMats.chrome);
+        m.position.set(x, y, z);
+        sc4.add(m);
+      });
+      sculptures.push(sc4);
+
+      sculptures.forEach((sc, idx) => {
+        sc.scale.setScalar(idx === 0 ? 1 : 0.001);
+        stackScene.add(sc);
+      });
+
+      const specimenNames = [
+        'SPECIMEN 01 // SCULPTED TORUS',
+        'SPECIMEN 02 // FACETED CRYSTAL',
+        'SPECIMEN 03 // ORBITAL RINGS',
+        'SPECIMEN 04 // GEOMETRIC LATTICE',
+      ];
+      let activeStackIndex = 0;
+      const stackRows = document.querySelectorAll('.stack-row');
+      const stackSpecimenLabel = document.getElementById('stack-specimen-label');
+
+      function activateStackRow(idx) {
+        activeStackIndex = idx;
+        stackRows.forEach((row, i) => row.classList.toggle('active', i === idx));
+        stackSpecimenLabel.textContent = specimenNames[idx];
+      }
+
+      stackRows.forEach((row) => {
+        const idx = parseInt(row.dataset.stackIndex, 10);
+        row.addEventListener('mouseenter', () => activateStackRow(idx));
+        row.addEventListener('click', () => activateStackRow(idx));
+      });
+
+      let stackVisible = false;
+      new IntersectionObserver((entries) => {
+        stackVisible = entries[0].isIntersecting;
+      }, { threshold: 0.05 }).observe(stackCanvas);
+
+      // =========================================================================
+      // 10. SELECTED PROJECTS: KINETIC SPLIT-LETTERS + SPECULAR SHEEN & 3D TILT
+      // =========================================================================
+      const kineticTitle = document.getElementById('kinetic-projects-title');
+      kineticTitle.innerHTML = kineticTitle.textContent.trim().split('').map((ch, idx) => {
+        if (ch === ' ') return `<span class="inline-block w-[0.26em]">&nbsp;</span>`;
+        return `<span class="kinetic-char" style="transition-delay: ${idx * 28}ms">${ch}</span>`;
+      }).join('');
+
+      new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) kineticTitle.classList.add('kinetic-revealed');
+      }, { threshold: 0.2 }).observe(kineticTitle);
+
+      document.querySelectorAll('.editorial-plate').forEach((plate) => {
+        const sheen = plate.querySelector('.metallic-sheen');
+        plate.addEventListener('mousemove', (e) => {
+          const rect = plate.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width;
+          const y = (e.clientY - rect.top) / rect.height;
+          const rotY = (x - 0.5) * 7;
+          const rotX = (0.5 - y) * 6;
+          plate.style.transform = `perspective(1200px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+          sheen.style.background = `radial-gradient(circle 420px at ${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%, rgba(255,255,255,0.28), transparent 68%)`;
+        });
+        plate.addEventListener('mouseleave', () => {
+          plate.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg)';
+        });
+      });
+
+      // =========================================================================
+      // 11. FOOTER: CLIPBOARD COPY + ULTRA-REALISTIC 3D LANYARD ID PASS
+      // =========================================================================
+      const copyBtn = document.getElementById('copy-tg-btn');
+      const copyToast = document.getElementById('copy-toast');
+      let copyTimer = null;
+
+      copyBtn.addEventListener('click', () => {
+        const ta = document.createElement('textarea');
+        ta.value = '@zxeoh';
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+        } catch (_) {}
+        document.body.removeChild(ta);
+
+        copyToast.classList.remove('opacity-0', '-translate-x-2');
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyToast.classList.add('opacity-0', '-translate-x-2');
+        }, 1800);
+      });
+
+      // Dedicated 3D ID Pass Renderer
+      const badgeCanvas = document.getElementById('webgl-badge');
+      const badgeContainer = document.getElementById('badge-container');
+      const badgeRenderer = new THREE.WebGLRenderer({ canvas: badgeCanvas, antialias: true, alpha: true });
+      badgeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      badgeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      badgeRenderer.toneMappingExposure = 1.18;
+
+      const badgeScene = new THREE.Scene();
+      const badgeEnv = createStudioHDRI(badgeRenderer);
+      if (badgeEnv) badgeScene.environment = badgeEnv;
+
+      const badgeCamera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+      badgeCamera.position.set(0, -0.35, 8.4);
+
+      badgeScene.add(new THREE.AmbientLight(0xffffff, 0.4));
+      const bKey = new THREE.DirectionalLight(0xffffff, 1.5);
+      bKey.position.set(4, 5, 7);
+      badgeScene.add(bKey);
+      const bRim = new THREE.PointLight(0xd91212, 2.4, 16);
+      bRim.position.set(-4, -2, 5);
+      badgeScene.add(bRim);
+
+      const bMats = createLuxuryMaterials();
+
+      // Ultra-Crisp 1024x1536 Laminated Carbon & Holographic Foil ID Card Texture
+      function buildIDCardFrontTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 1536;
+        const ctx = c.getContext('2d');
+
+        // Matte Obsidian Brushed Carbon Base
+        const grad = ctx.createLinearGradient(0, 0, 1024, 1536);
+        grad.addColorStop(0, '#131316');
+        grad.addColorStop(0.55, '#09090B');
+        grad.addColorStop(1, '#14080A');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1024, 1536);
+
+        // Micro Brushed Horizontal Grain
+        ctx.fillStyle = 'rgba(255,255,255,0.018)';
+        for (let y = 0; y < 1536; y += 4) {
+          ctx.fillRect(0, y, 1024, 1);
+        }
+
+        // Precision Architectural Hairline Grid
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(44, 44, 936, 1448);
+        ctx.beginPath();
+        ctx.moveTo(44, 210); ctx.lineTo(980, 210);
+        ctx.moveTo(44, 770); ctx.lineTo(980, 770);
+        ctx.moveTo(44, 1235); ctx.lineTo(980, 1235);
+        ctx.stroke();
+
+        // Holographic Chrome Foil Vertical Strip on Right Edge
+        const holo = ctx.createLinearGradient(918, 44, 980, 1492);
+        holo.addColorStop(0.0, '#E8ECF2');
+        holo.addColorStop(0.22, '#9BA4B5');
+        holo.addColorStop(0.45, '#FFFFFF');
+        holo.addColorStop(0.68, '#7A8190');
+        holo.addColorStop(0.85, '#F4F3F0');
+        holo.addColorStop(1.0, '#A5AAB4');
+        ctx.fillStyle = holo;
+        ctx.fillRect(928, 44, 52, 1448);
+
+        // Micro-text along Holographic Foil Strip
+        ctx.save();
+        ctx.translate(961, 768);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = 'rgba(11,11,12,0.72)';
+        ctx.font = '500 18px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('AUTHENTICATED // WODEPY.OS // EDITION 2026 // 100% 3D & CODE', 0, 0);
+        ctx.restore();
+
+        // Top Header Metadata
+        ctx.fillStyle = '#D91616';
+        ctx.fillRect(76, 86, 18, 18);
+        ctx.fillStyle = '#F4F3F0';
+        ctx.font = '500 24px "JetBrains Mono", monospace';
+        ctx.fillText('ALL-ACCESS CREDENTIAL', 112, 104);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.42)';
+        ctx.font = '400 22px "JetBrains Mono", monospace';
+        ctx.fillText('ISSUED // 2026.11', 76, 168);
+        ctx.fillText('SEC-LVL: 00', 710, 168);
+
+        // Lanyard Slot Cutout
+        ctx.fillStyle = '#040405';
+        ctx.fillRect(420, 78, 148, 28);
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(420, 78, 148, 28);
+
+        // Central Crimson & Chrome Spiky Star Emblem
+        ctx.save();
+        ctx.translate(486, 490);
+        ctx.fillStyle = '#D91616';
+        ctx.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const r = i % 2 === 0 ? 175 : 46;
+          const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#F4F3F0';
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? 108 : 24;
+          const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Main Wordmark: WODEPY
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 116px "Unbounded", sans-serif';
+        ctx.fillText('WODEPY', 72, 922);
+
+        // Role / Status Line
+        ctx.fillStyle = '#D91616';
+        ctx.fillRect(76, 964, 810, 62);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '500 28px "JetBrains Mono", monospace';
+        ctx.fillText('КОНЧЕННЫЙ ВАЙБКОДЕР // DEV', 100, 1005);
+
+        // Contact / GitHub Line
+        ctx.fillStyle = 'rgba(255,255,255,0.42)';
+        ctx.font = '400 22px "JetBrains Mono", monospace';
+        ctx.fillText('DIRECT UPLINK & SOURCE', 76, 1110);
+
+        ctx.fillStyle = '#F4F3F0';
+        ctx.font = '500 34px "JetBrains Mono", monospace';
+        ctx.fillText('@zxeoh // gh: MMMexi', 76, 1165);
+
+        // Precision Industrial Barcode
+        let bx = 76;
+        for (let i = 0; i < 58; i++) {
+          const w = (i * 11) % 5 === 0 ? 10 : ((i * 3) % 2 === 0 ? 5 : 2.5);
+          if (bx + w < 886) {
+            ctx.fillStyle = i % 13 === 0 ? '#D91616' : 'rgba(244,243,240,0.85)';
+            ctx.fillRect(bx, 1280, w, 122);
+          }
+          bx += w + 7;
+        }
+
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.font = '400 20px "JetBrains Mono", monospace';
+        ctx.fillText('001-WDPY-5575N-3761E', 76, 1448);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      function buildIDCardBackTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 768;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0A0A0C';
+        ctx.fillRect(0, 0, 512, 768);
+        ctx.fillStyle = '#18181C';
+        ctx.fillRect(0, 96, 512, 84);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(24, 24, 464, 720);
+        ctx.fillStyle = '#F4F3F0';
+        ctx.font = '900 42px "Unbounded", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('WODEPY', 256, 405);
+        ctx.fillStyle = '#D91616';
+        ctx.font = '500 18px "JetBrains Mono", monospace';
+        ctx.fillText('@zxeoh // gh: MMMexi', 256, 452);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // Pendulum Pivot anchored above card
+      const pendulumPivot = new THREE.Group();
+      pendulumPivot.position.set(0, 3.15, 0);
+      badgeScene.add(pendulumPivot);
+
+      // Metallic Chrome Chain Lanyard
+      const lanyardLinkGeo = new THREE.TorusGeometry(0.125, 0.036, 14, 24);
+      lanyardLinkGeo.scale(1.32, 0.85, 1);
+      for (let i = 0; i < 8; i++) {
+        const l = new THREE.Mesh(lanyardLinkGeo, bMats.chrome);
+        l.position.set(0, -0.21 * i - 0.1, 0);
+        l.rotation.y = i % 2 === 0 ? 0 : Math.PI / 2;
+        pendulumPivot.add(l);
+      }
+
+      // Brushed-Steel Carabiner Clip
+      const clipBody = new THREE.Mesh(createBeveledBoxGeometry(0.36, 0.05, 0.04), bMats.chrome);
+      clipBody.scale.set(1.0, 0.85, 0.45);
+      clipBody.position.set(0, -1.86, 0);
+      pendulumPivot.add(clipBody);
+
+      // Laminated 3D Physical ID Card
+      const cardFrontMat = new THREE.MeshPhysicalMaterial({
+        map: buildIDCardFrontTexture(),
+        metalness: 0.22,
+        roughness: 0.14,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
+        envMapIntensity: 1.35,
+      });
+      const cardBackMat = new THREE.MeshPhysicalMaterial({
+        map: buildIDCardBackTexture(),
+        metalness: 0.25,
+        roughness: 0.18,
+        clearcoat: 0.85,
+      });
+
+      const idCardMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(2.38, 3.56, 0.065),
+        [bMats.chrome, bMats.chrome, bMats.chrome, bMats.chrome, cardFrontMat, cardBackMat]
+      );
+      idCardMesh.position.set(0, -3.72, 0);
+      pendulumPivot.add(idCardMesh);
+
+      // Damped Pendulum + Torsional Twist Physics
+      const badgePhys = {
+        angleZ: 0.06,
+        velZ: 0,
+        angleX: 0,
+        velX: 0,
+        spinY: 0,
+        velY: 0,
+        isDragging: false,
+        lastX: 0,
+        lastY: 0,
+      };
+
+      badgeContainer.addEventListener('pointerdown', (e) => {
+        badgePhys.isDragging = true;
+        badgePhys.lastX = e.clientX;
+        badgePhys.lastY = e.clientY;
+      });
+
+      window.addEventListener('pointerup', () => {
+        badgePhys.isDragging = false;
+      });
+
+      badgeContainer.addEventListener('pointermove', (e) => {
+        const dx = e.clientX - badgePhys.lastX;
+        const dy = e.clientY - badgePhys.lastY;
+        badgePhys.lastX = e.clientX;
+        badgePhys.lastY = e.clientY;
+
+        if (badgePhys.isDragging) {
+          badgePhys.velZ += clamp(dx * 0.0022, -0.09, 0.09);
+          badgePhys.velY += clamp(dx * 0.008, -0.25, 0.25);
+          badgePhys.velX += clamp(dy * 0.0016, -0.06, 0.06);
+        } else {
+          badgePhys.velZ += clamp(dx * 0.00042, -0.022, 0.022);
+          badgePhys.velY += clamp(dx * 0.0014, -0.05, 0.05);
+        }
+      });
+
+      let badgeVisible = false;
+      new IntersectionObserver((entries) => {
+        badgeVisible = entries[0].isIntersecting;
+      }, { threshold: 0.05 }).observe(badgeCanvas);
+
+      // =========================================================================
+      // 12. RESIZE HANDLER FOR ALL 3 WEBGL CANVASES
+      // =========================================================================
+      function handleResize() {
+        mainCamera.aspect = window.innerWidth / window.innerHeight;
+        mainCamera.updateProjectionMatrix();
+        mainRenderer.setSize(window.innerWidth, window.innerHeight);
+
+        const sRect = stackCanvas.parentElement.getBoundingClientRect();
+        if (sRect.width > 0 && sRect.height > 0) {
+          stackCamera.aspect = sRect.width / sRect.height;
+          stackCamera.updateProjectionMatrix();
+          stackRenderer.setSize(sRect.width, sRect.height, false);
+        }
+
+        const bRect = badgeContainer.getBoundingClientRect();
+        if (bRect.width > 0 && bRect.height > 0) {
+          badgeCamera.aspect = bRect.width / bRect.height;
+          badgeCamera.updateProjectionMatrix();
+          badgeRenderer.setSize(bRect.width, bRect.height, false);
+        }
+      }
+      window.addEventListener('resize', handleResize);
+      handleResize();
+
+      // =========================================================================
+      // 13. MASTER ANIMATION LOOP (PALETTE, TELEMETRY, 3D SCENES, PHYSICS)
+      // =========================================================================
+      const dynamicBg = document.getElementById('dynamic-bg');
+      const siteHeader = document.getElementById('site-header');
+      const stackSec = document.getElementById('stack');
+      const projectsSec = document.getElementById('projects');
+      const footerSec = document.getElementById('socials');
+      const parallaxCards = document.querySelectorAll('.parallax-card');
+      const telemetryFpsEl = document.getElementById('telemetry-fps');
+      const telemetryScrollEl = document.getElementById('telemetry-scroll');
+
+      // Luxury Dynamic Palette Keyframes
+      const COL_HERO = [236, 235, 233];     // #ECEBE9 Warm Alabaster
+      const COL_STACK_A = [58, 59, 62];     // #3A3B3E Gunmetal Graphite
+      const COL_STACK_B = [28, 29, 32];     // #1C1D20 Deep Graphite
+      const COL_PROJECTS = [7, 7, 8];       // #070708 Gallery Obsidian
+
+      let fpsFrames = 0;
+      let fpsLastTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const t = now * 0.001;
+
+        // Live FPS Telemetry
+        fpsFrames++;
+        if (now - fpsLastTime >= 600) {
+          const fps = Math.min(60, Math.round((fpsFrames * 1000) / (now - fpsLastTime)));
+          if (telemetryFpsEl) telemetryFpsEl.textContent = `${fps} FPS`;
+          fpsFrames = 0;
+          fpsLastTime = now;
+        }
+
+        // 1. Update Precision Cursor
+        cursorDot.style.transform = `translate3d(${pointer.clientX}px, ${pointer.clientY}px, 0) translate(-50%, -50%)`;
+        ringPos.x = lerp(ringPos.x, pointer.clientX, 0.16);
+        ringPos.y = lerp(ringPos.y, pointer.clientY, 0.16);
+        cursorRing.style.transform = `translate3d(${ringPos.x}px, ${ringPos.y}px, 0) translate(-50%, -50%)`;
+
+        pointer.x = lerp(pointer.x, pointer.targetX, 0.075);
+        pointer.y = lerp(pointer.y, pointer.targetY, 0.075);
+
+        // 2. Preloader Progress
+        if (!preloadFinished) {
+          const p = clamp((now - preloadStart) / preloadDuration, 0, 1);
+          const eased = 1 - Math.pow(1 - p, 3);
+          preloaderCounterEl.textContent = String(Math.floor(eased * 100)).padStart(3, '0');
+          if (eased > 0.58) {
+            assemblyFactor = clamp((eased - 0.58) / 0.42, 0, 1);
+          }
+          if (p >= 1) completePreloader();
+        } else {
+          assemblyFactor = lerp(assemblyFactor, 1, 0.085);
+        }
+
+        // 3. Inertial Smooth Scroll
+        if (!scrollState.isPreloading) {
+          scrollState.current = lerp(scrollState.current, scrollState.target, 0.08);
+          if (Math.abs(scrollState.target - scrollState.current) > 0.2) {
+            window.scrollTo(0, scrollState.current);
+          }
+        }
+
+        const scrollY = scrollState.current;
+        if (telemetryScrollEl) {
+          telemetryScrollEl.textContent = `Y: ${String(Math.round(scrollY)).padStart(4, '0')} PX`;
+        }
+
+        const vh = window.innerHeight;
+        const heroEnd = stackSec.offsetTop;
+        const stackEnd = projectsSec.offsetTop;
+        const projectsEnd = footerSec.offsetTop;
+
+        const pHeroToStack = clamp(scrollY / Math.max(heroEnd, 1), 0, 1);
+        const pStackToProj = clamp((scrollY - heroEnd) / Math.max(stackEnd - heroEnd, 1), 0, 1);
+        const pProjToFooter = clamp((scrollY - (projectsEnd - vh * 0.85)) / Math.max(vh * 0.95, 1), 0, 1);
+
+        // 4. Silky Per-Frame Palette & Hairline Interpolation
+        if (scrollY < heroEnd) {
+          dynamicBg.style.background = lerpRGB(COL_HERO, COL_STACK_A, clamp(pHeroToStack * 1.1, 0, 1));
+        } else if (scrollY < stackEnd) {
+          if (pStackToProj < 0.5) {
+            dynamicBg.style.background = lerpRGB(COL_STACK_A, COL_STACK_B, pStackToProj * 2);
+          } else {
+            dynamicBg.style.background = lerpRGB(COL_STACK_B, COL_PROJECTS, (pStackToProj - 0.5) * 2);
+          }
+        } else if (pProjToFooter <= 0.01) {
+          dynamicBg.style.background = '#070708';
+        } else {
+          // Deep Oxblood / Blood-Velvet Gradient (#6E0909 -> #120202)
+          const r1 = Math.round(lerp(7, 110, pProjToFooter));
+          const g1 = Math.round(lerp(7, 9, pProjToFooter));
+          const b1 = Math.round(lerp(8, 9, pProjToFooter));
+          const r2 = Math.round(lerp(7, 18, pProjToFooter));
+          const g2 = Math.round(lerp(7, 2, pProjToFooter));
+          const b2 = Math.round(lerp(8, 2, pProjToFooter));
+          dynamicBg.style.background = `linear-gradient(150deg, rgb(${r1},${g1},${b1}) 0%, rgb(${r2},${g2},${b2}) 100%)`;
+        }
+
+        // Adaptive Header & Architectural Grid Hairlines
+        if (pHeroToStack > 0.42) {
+          siteHeader.classList.remove('header-light');
+          siteHeader.classList.add('header-dark');
+          document.documentElement.style.setProperty('--hairline-color', 'rgba(255, 255, 255, 0.065)');
+        } else {
+          siteHeader.classList.add('header-light');
+          siteHeader.classList.remove('header-dark');
+          document.documentElement.style.setProperty('--hairline-color', 'rgba(11, 11, 12, 0.055)');
+        }
+
+        // 5. Asymmetric Parallax for Project Cards
+        if (!isMobile()) {
+          parallaxCards.forEach((card) => {
+            const speed = parseFloat(card.dataset.parallaxSpeed || '0');
+            const rect = card.getBoundingClientRect();
+            const offset = (rect.top + rect.height * 0.5 - vh * 0.5) * speed;
+            card.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
+          });
+        }
+
+        // 6. Update Master 3D Scene (Hero Sphere + Morphing Chrome Chains)
+        const disperseT = clamp((pHeroToStack - 0.12) / 0.88, 0, 1);
+
+        spikyStar.rotation.y = t * 0.65 + pointer.x * 0.45;
+        spikyStar.rotation.x = t * 0.42 - pointer.y * 0.35;
+        spikyStar.scale.setScalar(lerp(1.0, 0.01, disperseT));
+
+        heroSphereGroup.rotation.y = t * 0.18 + pointer.x * 0.4;
+        heroSphereGroup.rotation.x = -pointer.y * 0.3;
+        heroSphereGroup.position.y = lerp(0.18, 7.8, disperseT);
+
+        for (let i = 0; i < cubeData.length; i++) {
+          const d = cubeData[i];
+          const pos = new THREE.Vector3().lerpVectors(d.scatterPos, d.assembledPos, assemblyFactor);
+          if (assemblyFactor < 0.99) {
+            pos.y += Math.sin(t * 1.8 + d.phase) * 0.16 * (1 - assemblyFactor);
+          }
+          if (disperseT > 0.001) {
+            pos.lerp(d.dispersePos, disperseT);
+          }
+          d.mesh.position.copy(pos);
+          d.mesh.rotation.x += d.rotSpeed.x;
+          d.mesh.rotation.y += d.rotSpeed.y;
+          d.mesh.scale.setScalar(lerp(1.0, 0.18, disperseT));
+        }
+
+        const chainScale = clamp(assemblyFactor, 0, 1) * (1 - pProjToFooter * 0.94);
+        const halfW = 7.4 * Math.min(mainCamera.aspect, 1.55);
+
+        function animateChain(arr, idx) {
+          for (let i = 0; i < arr.length; i++) {
+            const link = arr[i];
+            const u = i / (arr.length - 1);
+            const s = (u - 0.5) * 2;
+
+            // Hero diagonal cross
+            const hx = s * halfW;
+            const hy = (idx === 0 ? s * 3.5 - 0.85 : -s * 3.0 - 1.35) + Math.sin(s * 2.4 + t * 0.9) * 0.2;
+            const hz = (idx === 0 ? 1.85 : 2.35) + Math.cos(s * 2) * 0.35;
+
+            // Stack horizontal sweep
+            const sx = s * (halfW * 1.08);
+            const sy = (idx === 0 ? 2.1 : -2.35) + Math.sin(s * 3.0 + t * 1.1) * 0.18;
+            const sz = 0.7;
+
+            // Projects snaking wave
+            const px = Math.sin(s * 3.2 + t * 0.48 + idx * Math.PI) * (halfW * 0.52);
+            const py = s * 5.2;
+            const pz = 1.35 + Math.cos(s * 3.8 + idx) * 0.55;
+
+            let tx = lerp(hx, sx, pHeroToStack);
+            let ty = lerp(hy, sy, pHeroToStack);
+            let tz = lerp(hz, sz, pHeroToStack);
+
+            tx = lerp(tx, px, pStackToProj);
+            ty = lerp(ty, py, pStackToProj);
+            tz = lerp(tz, pz, pStackToProj);
+
+            // Spring pointer repulsion
+            const mx = pointer.x * halfW * 0.65;
+            const my = pointer.y * 4.2;
+            const dx = tx - mx;
+            const dy = ty - my;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 3.0) {
+              const force = (1 - dist / 3.0) * 0.78;
+              tx += (dx / (dist + 0.01)) * force;
+              ty += (dy / (dist + 0.01)) * force;
+              tz += force * 0.4;
+            }
+
+            link.vel.x = (link.vel.x + (tx - link.pos.x) * 0.13) * 0.77;
+            link.vel.y = (link.vel.y + (ty - link.pos.y) * 0.13) * 0.77;
+            link.vel.z = (link.vel.z + (tz - link.pos.z) * 0.13) * 0.77;
+            link.pos.add(link.vel);
+
+            link.mesh.position.copy(link.pos);
+            link.mesh.scale.setScalar(Math.max(0.001, chainScale));
+
+            if (i > 0) {
+              const prev = arr[i - 1].pos;
+              link.mesh.rotation.z = Math.atan2(link.pos.y - prev.y, link.pos.x - prev.x);
+              link.mesh.rotation.x = link.altTwist + Math.sin(t * 0.9 + u * 3.5) * 0.1;
+            }
+          }
+        }
+
+        animateChain(chain1, 0);
+        animateChain(chain2, 1);
+        mainRenderer.render(mainScene, mainCamera);
+
+        // 7. Render Stack Studio Sculpture
+        if (stackVisible) {
+          sculptures.forEach((sc, idx) => {
+            const target = idx === activeStackIndex ? 1.0 : 0.001;
+            const next = lerp(sc.scale.x, target, 0.11);
+            sc.scale.setScalar(next);
+            if (next > 0.01) {
+              sc.rotation.y = t * 0.55 + pointer.x * 0.6;
+              sc.rotation.x = Math.sin(t * 0.5) * 0.22 - pointer.y * 0.4;
+            }
+          });
+          stackRenderer.render(stackScene, stackCamera);
+        }
+
+        // 8. Render Footer 3D ID Pass with Pendulum & Twist Physics
+        if (badgeVisible) {
+          const restZ = Math.sin(t * 0.85) * 0.03;
+          badgePhys.velZ = (badgePhys.velZ + (restZ - badgePhys.angleZ) * 0.052) * 0.935;
+          badgePhys.angleZ = clamp(badgePhys.angleZ + badgePhys.velZ, -0.72, 0.72);
+
+          badgePhys.velX = (badgePhys.velX + (0 - badgePhys.angleX) * 0.058) * 0.92;
+          badgePhys.angleX = clamp(badgePhys.angleX + badgePhys.velX, -0.45, 0.45);
+
+          const restY = pointer.x * 0.24;
+          badgePhys.velY = (badgePhys.velY + (restY - badgePhys.spinY) * 0.038) * 0.93;
+          badgePhys.spinY += badgePhys.velY;
+
+          pendulumPivot.rotation.z = badgePhys.angleZ;
+          pendulumPivot.rotation.x = badgePhys.angleX;
+          idCardMesh.rotation.y = badgePhys.spinY;
+
+          badgeRenderer.render(badgeScene, badgeCamera);
+        }
+      }
+
+      window.addEventListener('load', () => {
+        handleResize();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
